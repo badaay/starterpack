@@ -5,7 +5,11 @@
     "scripts": {
         "build": "tsc && vite build && vite build --ssr && vite build && vite build --ssr --ssr",
         "dev": "vite",
-        "lint": "eslint resources/js --ext .js,.jsx,.ts,.tsx --ignore-path .gitignore --fix"
+        "lint": "eslint resources/js --ext .js,.jsx,.ts,.tsx --ignore-path .gitignore --fix",
+        "lint:check": "eslint resources/js --ext .js,.jsx,.ts,.tsx --ignore-path .gitignore",
+        "format": "prettier --write resources/js/**/*.{js,jsx,ts,tsx}",
+        "format:check": "prettier --check resources/js/**/*.{js,jsx,ts,tsx}",
+        "type-check": "tsc --noEmit"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

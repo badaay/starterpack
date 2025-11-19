@@ -1,0 +1,108 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [ main, develop, feature/* ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  phpstan:
+    runs-on: ubuntu-latest
+    name: PHPStan Static Analysis
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: 8.3
+        extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
+
+    - name: Install Composer dependencies
+      run: composer install --prefer-dist --no-interaction --no-progress
+
+    - name: Install PHPStan
+      run: composer require --dev phpstan/phpstan larastan/larastan --no-interaction
+
+    - name: Create PHPStan config
+      run: |
+        cat > phpstan.neon << 'EOF'
+        includes:
+            - ./vendor/larastan/larastan/extension.neon
+
+        parameters:
+            paths:
+                - app/
+                - config/
+                - database/
+                - routes/
+            level: 5
+            ignoreErrors:
+            excludePaths:
+        EOF
+
+    - name: Run PHPStan
+      run: ./vendor/bin/phpstan analyse --memory-limit=2G
+
+  pint:
+    runs-on: ubuntu-latest
+    name: Laravel Pint Code Style
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: 8.3
+        extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
+
+    - name: Install Composer dependencies
+      run: composer install --prefer-dist --no-interaction --no-progress
+
+    - name: Run Laravel Pint
+      run: ./vendor/bin/pint --test
+
+  eslint:
+    runs-on: ubuntu-latest
+    name: ESLint JavaScript/TypeScript
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'npm'
+
+    - name: Install NPM dependencies
+      run: npm ci
+
+    - name: Run ESLint
+      run: npm run lint
+
+  prettier:
+    runs-on: ubuntu-latest
+    name: Prettier Code Formatting
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'npm'
+
+    - name: Install NPM dependencies
+      run: npm ci
+
+    - name: Check Prettier formatting
+      run: npm run format:check

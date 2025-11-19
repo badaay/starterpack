@@ -1,0 +1,85 @@
+name: Update Dependencies
+
+on:
+  schedule:
+    # Run every Monday at 9 AM UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+jobs:
+  update-composer:
+    runs-on: ubuntu-latest
+    name: Update Composer Dependencies
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: 8.3
+        extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv
+
+    - name: Update Composer dependencies
+      run: |
+        composer update --prefer-dist --no-interaction --no-progress
+        
+    - name: Run tests after update
+      run: |
+        php -r "file_exists('.env') || copy('.env.example', '.env');"
+        php artisan key:generate
+        mkdir -p database
+        touch database/database.sqlite
+        ./vendor/bin/pest --parallel
+      env:
+        DB_CONNECTION: sqlite
+        DB_DATABASE: database/database.sqlite
+
+    - name: Create Pull Request
+      uses: peter-evans/create-pull-request@v5
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        commit-message: 'chore: update composer dependencies'
+        title: 'chore: Update Composer Dependencies'
+        body: |
+          This PR updates Composer dependencies to their latest compatible versions.
+          
+          Please review the changes and ensure all tests pass before merging.
+        branch: update-composer-dependencies
+        delete-branch: true
+
+  update-npm:
+    runs-on: ubuntu-latest
+    name: Update NPM Dependencies
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+        cache: 'npm'
+
+    - name: Update NPM dependencies
+      run: |
+        npm update
+        npm audit fix --audit-level moderate
+        
+    - name: Build assets after update
+      run: npm run build
+
+    - name: Create Pull Request
+      uses: peter-evans/create-pull-request@v5
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        commit-message: 'chore: update npm dependencies'
+        title: 'chore: Update NPM Dependencies'
+        body: |
+          This PR updates NPM dependencies to their latest versions.
+          
+          Please review the changes and ensure the build passes before merging.
+        branch: update-npm-dependencies
+        delete-branch: true
